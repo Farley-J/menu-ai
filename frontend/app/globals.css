@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+/* Design tokens — exposed as --color-* by Tailwind v4 @theme */
+@theme {
+  --color-background: #faf7f2;
+  --color-surface: #ffffff;
+  --color-primary: #2f5d50;
+  --color-primary-hover: #24483e;
+  --color-accent: #d97757;
+  --color-secondary: #a8bfa3;
+  --color-text-primary: #252525;
+  --color-text-secondary: #6b6b66;
+  --color-border: #e5e0d8;
+  --color-success: #2e7d5b;
+  --color-warning: #d99b2b;
+  --color-danger: #c94c4c;
+  --color-info: #4f7cac;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+/*
+  Semantic aliases matching the project palette contract.
+  Components use var(--primary), var(--background), etc.
+*/
+@layer base {
+  :root {
+    --background: #faf7f2;
+    --surface: #ffffff;
+    --primary: #2f5d50;
+    --primary-hover: #24483e;
+    --accent: #d97757;
+    --secondary: #a8bfa3;
+    --text-primary: #252525;
+    --text-secondary: #6b6b66;
+    --border: #e5e0d8;
+    --success: #2e7d5b;
+    --warning: #d99b2b;
+    --danger: #c94c4c;
+    --info: #4f7cac;
+  }
+
+  body {
+    min-height: 100vh;
+    color: var(--text-primary);
+    background:
+      radial-gradient(
+        ellipse 70% 45% at 0% 0%,
+        color-mix(in srgb, var(--secondary) 28%, transparent) 0%,
+        transparent 55%
+      ),
+      radial-gradient(
+        ellipse 50% 35% at 100% 0%,
+        color-mix(in srgb, var(--accent) 10%, transparent) 0%,
+        transparent 50%
+      ),
+      var(--background);
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  }
+}
