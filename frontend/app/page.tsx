@@ -1,15 +1,18 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AnalyzeButton } from "@/components/AnalyzeButton";
 import { MenuUploader } from "@/components/MenuUploader";
 import { RestrictionSelector } from "@/components/RestrictionSelector";
+import { saveAnalysis } from "@/lib/analysis-storage";
+import { MOCK_ANALYSIS } from "@/lib/mock-analysis";
 import type { RestrictionId } from "@/lib/restrictions";
 
 export default function Home() {
+  const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [restrictions, setRestrictions] = useState<RestrictionId[]>([]);
-  const [message, setMessage] = useState<string | null>(null);
 
   const canAnalyze = file !== null && restrictions.length > 0;
 
@@ -18,10 +21,9 @@ export default function Home() {
       return;
     }
 
-    // Pas d'appel backend pour l'instant (étape B2).
-    setMessage(
-      `Prêt à analyser « ${file.name} » avec ${restrictions.length} restriction(s). Connexion API à venir.`,
-    );
+    // Mock only for now (B3) — real API comes later.
+    saveAnalysis(MOCK_ANALYSIS);
+    router.push("/results");
   }
 
   return (
@@ -77,12 +79,6 @@ export default function Home() {
           )}
           <AnalyzeButton disabled={!canAnalyze} onClick={handleAnalyze} />
         </div>
-
-        {message && (
-          <p className="rounded-xl border border-[var(--border,#E5E0D8)] bg-[var(--surface,#FFFFFF)] px-4 py-3 text-sm text-[var(--text-primary,#252525)] shadow-sm">
-            {message}
-          </p>
-        )}
       </div>
     </main>
   );
