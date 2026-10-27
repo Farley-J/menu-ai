@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { MealCard } from "@/components/MealCard";
+import { StatusPanel } from "@/components/StatusPanel";
 import type { MenuAnalysisResponse } from "@/lib/types";
 
 type ResultsListProps = {
@@ -11,14 +12,32 @@ type ResultsListProps = {
 export function ResultsList({ analysis }: ResultsListProps) {
   const [index, setIndex] = useState(0);
   const total = analysis.meals.length;
-  const meal = analysis.meals[index];
 
-  if (total === 0 || !meal) {
+  if (total === 0) {
     return (
-      <p className="text-sm text-[var(--text-secondary,#6B6B66)]">
-        Aucun plat à afficher.
-      </p>
+      <section className="space-y-4">
+        <div className="space-y-1">
+          <h2 className="text-sm font-semibold tracking-wide text-[var(--text-secondary,#6B6B66)] uppercase">
+            Résultats
+          </h2>
+          {analysis.restaurant_name && (
+            <p className="text-base font-medium text-[var(--text-primary,#252525)]">
+              {analysis.restaurant_name}
+            </p>
+          )}
+        </div>
+        <StatusPanel
+          tone="warning"
+          title="Aucun plat trouvé"
+          message="L’analyse n’a retourné aucun plat compatible ou identifiable sur ce menu. Essaie un autre PDF ou d’autres restrictions."
+        />
+      </section>
     );
+  }
+
+  const meal = analysis.meals[index];
+  if (!meal) {
+    return null;
   }
 
   const canGoPrev = index > 0;
@@ -46,7 +65,7 @@ export function ResultsList({ analysis }: ResultsListProps) {
           aria-label="Plat précédent"
           disabled={!canGoPrev}
           onClick={() => setIndex((current) => Math.max(0, current - 1))}
-          className="flex shrink-0 items-center justify-center self-center rounded-full border border-[var(--border,#E5E0D8)] bg-[var(--surface,#FFFFFF)] size-11 text-xl text-[var(--text-primary,#252525)] shadow-sm transition enabled:hover:border-[var(--text-secondary,#6B6B66)] enabled:hover:bg-[color-mix(in_srgb,var(--text-primary,#252525)_6%,var(--surface,#FFFFFF))] disabled:cursor-not-allowed disabled:opacity-35"
+          className="flex size-11 shrink-0 items-center justify-center self-center rounded-full border border-[var(--border,#E5E0D8)] bg-[var(--surface,#FFFFFF)] text-xl text-[var(--text-primary,#252525)] shadow-sm transition enabled:hover:border-[var(--text-secondary,#6B6B66)] enabled:hover:bg-[color-mix(in_srgb,var(--text-primary,#252525)_6%,var(--surface,#FFFFFF))] disabled:cursor-not-allowed disabled:opacity-35"
         >
           ‹
         </button>
@@ -60,13 +79,13 @@ export function ResultsList({ analysis }: ResultsListProps) {
           aria-label="Plat suivant"
           disabled={!canGoNext}
           onClick={() => setIndex((current) => Math.min(total - 1, current + 1))}
-          className="flex shrink-0 items-center justify-center self-center rounded-full border border-[var(--border,#E5E0D8)] bg-[var(--surface,#FFFFFF)] size-11 text-xl text-[var(--text-primary,#252525)] shadow-sm transition enabled:hover:border-[var(--text-secondary,#6B6B66)] enabled:hover:bg-[color-mix(in_srgb,var(--text-primary,#252525)_6%,var(--surface,#FFFFFF))] disabled:cursor-not-allowed disabled:opacity-35"
+          className="flex size-11 shrink-0 items-center justify-center self-center rounded-full border border-[var(--border,#E5E0D8)] bg-[var(--surface,#FFFFFF)] text-xl text-[var(--text-primary,#252525)] shadow-sm transition enabled:hover:border-[var(--text-secondary,#6B6B66)] enabled:hover:bg-[color-mix(in_srgb,var(--text-primary,#252525)_6%,var(--surface,#FFFFFF))] disabled:cursor-not-allowed disabled:opacity-35"
         >
           ›
         </button>
       </div>
 
-      <div className="flex justify-center gap-2" aria-hidden="true">
+      <div className="flex justify-center gap-2">
         {analysis.meals.map((item, dotIndex) => (
           <button
             key={item.name}

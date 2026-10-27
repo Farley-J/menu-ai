@@ -5,8 +5,7 @@ import { useState } from "react";
 import { AnalyzeButton } from "@/components/AnalyzeButton";
 import { MenuUploader } from "@/components/MenuUploader";
 import { RestrictionSelector } from "@/components/RestrictionSelector";
-import { saveAnalysis } from "@/lib/analysis-storage";
-import { MOCK_ANALYSIS } from "@/lib/mock-analysis";
+import { savePendingFileName } from "@/lib/analysis-storage";
 import type { RestrictionId } from "@/lib/restrictions";
 
 export default function Home() {
@@ -17,13 +16,12 @@ export default function Home() {
   const canAnalyze = file !== null && restrictions.length > 0;
 
   function handleAnalyze() {
-    if (!canAnalyze) {
+    if (!canAnalyze || !file) {
       return;
     }
 
-    // Mock only for now (B3) — real API comes later.
-    saveAnalysis(MOCK_ANALYSIS);
-    router.push("/results");
+    savePendingFileName(file.name);
+    router.push("/analyzing");
   }
 
   return (
@@ -69,7 +67,7 @@ export default function Home() {
           onChange={setRestrictions}
         />
 
-        <div className="space-y-2">
+        <div className="space-y-3">
           {!canAnalyze && (
             <p className="text-sm text-[var(--text-secondary,#6B6B66)]">
               {!file
@@ -77,6 +75,7 @@ export default function Home() {
                 : "Sélectionne au moins une restriction alimentaire."}
             </p>
           )}
+
           <AnalyzeButton disabled={!canAnalyze} onClick={handleAnalyze} />
         </div>
       </div>

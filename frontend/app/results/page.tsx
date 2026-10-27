@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ResultsList } from "@/components/ResultsList";
+import { StatusPanel } from "@/components/StatusPanel";
 import { loadAnalysis } from "@/lib/analysis-storage";
 import type { MenuAnalysisResponse } from "@/lib/types";
 
@@ -25,9 +26,11 @@ export default function ResultsPage() {
   if (!ready || !analysis) {
     return (
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-6 py-10">
-        <p className="text-sm text-[var(--text-secondary,#6B6B66)]">
-          Chargement des résultats…
-        </p>
+        <StatusPanel
+          tone="info"
+          title="Chargement"
+          message="Préparation de la page de résultats…"
+        />
       </main>
     );
   }
