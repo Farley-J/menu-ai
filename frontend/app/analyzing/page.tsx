@@ -2,33 +2,32 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { saveAnalysis, saveAnalysisError } from "@/lib/analysis-storage";
 import {
-  clearPendingFileName,
-  loadPendingFileName,
-  saveAnalysis,
-  saveAnalysisError,
-} from "@/lib/analysis-storage";
-import { getMockOutcome, wait } from "@/lib/mock-analysis";
+  clearPendingAnalysisRequest,
+  peekPendingAnalysisRequest,
+} from "@/lib/pending-request";
 
 const LOADING_MESSAGES = [
-  "Lecture du menu PDF…",
+  "Envoi du menu au serveur…",
+  "Lecture du menu…",
   "Identification des plats…",
   "Extraction des ingrédients…",
   "Vérification des restrictions…",
-  "Calcul des scores de compatibilité…",
-  "Préparation des recommandations…",
+  "Évaluation du respect des restrictions…",
+  "Classement des plats…",
+  "Cela peut prendre jusqu’à une minute…",
 ];
 
 const MESSAGE_INTERVAL_MS = 2000;
-const TOTAL_WAIT_MS = 6000;
 
 export default function AnalyzingPage() {
   const router = useRouter();
   const [messageIndex, setMessageIndex] = useState(0);
 
   useEffect(() => {
-    const fileName = loadPendingFileName();
-    if (!fileName) {
+    const pending = peekPendingAnalysisRequest();
+    if (!pending) {
       router.replace("/");
       return;
     }
@@ -39,38 +38,31 @@ export default function AnalyzingPage() {
 
     let cancelled = false;
 
-    async function finishAnalysis() {
-      await wait(TOTAL_WAIT_MS);
-      if (cancelled) {
-        return;
-      }
+    async function waitForResult() {
+      try {
+        const analysis = await pending.resultPromise;
+        if (cancelled) {
+          return;
+        }
 
-      const pendingName = loadPendingFileName();
-      clearPendingFileName();
-
-      if (!pendingName) {
-        router.replace("/");
-        return;
-      }
-
-      const outcome = getMockOutcome(pendingName);
-
-      if (outcome.kind === "error") {
-        saveAnalysisError(
-          outcome.errorMessage ??
-            "Une erreur inattendue est survenue pendant l’analyse.",
-        );
-        router.replace("/error-analysis");
-        return;
-      }
-
-      if (outcome.analysis) {
-        saveAnalysis(outcome.analysis);
+        clearPendingAnalysisRequest();
+        saveAnalysis(analysis);
         router.replace("/results");
+      } catch (error) {
+        if (cancelled) {
+          return;
+        }
+        clearPendingAnalysisRequest();
+        const message =
+          error instanceof Error
+            ? error.message
+            : "Une erreur inattendue est survenue pendant l’analyse.";
+        saveAnalysisError(message);
+        router.replace("/error-analysis");
       }
     }
 
-    void finishAnalysis();
+    void waitForResult();
 
     return () => {
       cancelled = true;
@@ -87,7 +79,7 @@ export default function AnalyzingPage() {
 
       <div className="space-y-3">
         <p className="text-sm font-semibold tracking-[0.2em] text-[var(--accent,#D97757)] uppercase">
-          Menu AI
+          Menu IA
         </p>
         <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary,#252525)] sm:text-3xl">
           Analyse en cours

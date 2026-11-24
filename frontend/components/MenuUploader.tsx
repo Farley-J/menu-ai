@@ -7,6 +7,21 @@ type MenuUploaderProps = {
   onFileChange: (file: File | null) => void;
 };
 
+const ACCEPTED_EXTENSIONS = [".pdf", ".jpg", ".jpeg", ".png", ".webp"];
+const ACCEPTED_MIME = [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+];
+
+function isAcceptedFile(file: File): boolean {
+  const lower = file.name.toLowerCase();
+  const hasExt = ACCEPTED_EXTENSIONS.some((ext) => lower.endsWith(ext));
+  const hasMime = !file.type || ACCEPTED_MIME.includes(file.type);
+  return hasExt && hasMime;
+}
+
 export function MenuUploader({ file, onFileChange }: MenuUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -16,6 +31,8 @@ export function MenuUploader({ file, onFileChange }: MenuUploaderProps) {
     }
     onFileChange(null);
   }
+
+  const isPdf = !!file && file.name.toLowerCase().endsWith(".pdf");
 
   return (
     <section className="space-y-3">
@@ -30,7 +47,7 @@ export function MenuUploader({ file, onFileChange }: MenuUploaderProps) {
               {file.name}
             </p>
             <p className="text-sm text-[var(--text-secondary,#6B6B66)]">
-              PDF sélectionné
+              {isPdf ? "PDF sélectionné" : "Image sélectionnée"}
             </p>
           </div>
           <button
@@ -44,23 +61,19 @@ export function MenuUploader({ file, onFileChange }: MenuUploaderProps) {
       ) : (
         <label className="flex cursor-pointer flex-col gap-2 rounded-xl border border-dashed border-[var(--border,#E5E0D8)] bg-[var(--surface,#FFFFFF)] px-5 py-8 shadow-sm transition hover:border-[var(--primary,#2F5D50)]">
           <span className="text-base font-medium text-[var(--text-primary,#252525)]">
-            Choisir un fichier PDF
+            Choisir un menu
           </span>
           <span className="text-sm text-[var(--text-secondary,#6B6B66)]">
-            Format accepté : PDF uniquement
+            Formats acceptés : PDF, JPG, PNG ou WEBP (maximum 20 Mo)
           </span>
           <input
             ref={inputRef}
             type="file"
-            accept="application/pdf,.pdf"
+            accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png,image/webp,.webp"
             className="sr-only"
             onChange={(event) => {
               const next = event.target.files?.[0] ?? null;
-              if (
-                next &&
-                next.type !== "application/pdf" &&
-                !next.name.toLowerCase().endsWith(".pdf")
-              ) {
+              if (next && !isAcceptedFile(next)) {
                 onFileChange(null);
                 return;
               }

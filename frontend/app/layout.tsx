@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Menu AI",
+  title: "Menu IA",
   description:
-    "Analyse un menu restaurant PDF selon tes restrictions alimentaires.",
+    "Analyse un menu de restaurant selon tes restrictions alimentaires.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -42,12 +42,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             --danger: #C94C4C;
             --info: #4F7CAC;
           }
+          html {
+            background-color: var(--background);
+          }
           body {
             color: var(--text-primary);
-            background:
+            background-color: var(--background);
+            background-image:
               radial-gradient(ellipse 70% 45% at 0% 0%, color-mix(in srgb, var(--secondary) 28%, transparent) 0%, transparent 55%),
-              radial-gradient(ellipse 50% 35% at 100% 0%, color-mix(in srgb, var(--accent) 10%, transparent) 0%, transparent 50%),
-              var(--background);
+              radial-gradient(ellipse 50% 35% at 100% 0%, color-mix(in srgb, var(--accent) 10%, transparent) 0%, transparent 50%);
+            background-attachment: fixed;
+            background-repeat: no-repeat;
           }
         `}</style>
         {children}

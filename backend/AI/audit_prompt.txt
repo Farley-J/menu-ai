@@ -1,0 +1,13 @@
+Seconde verification independante. Les premieres decisions ne te sont pas donnees.
+Examine particulierement les PASS non etayes et les doutes culinaires concrets : sauces, marinades,
+pates, bases cremeuses, bouillons, composants/formules et accompagnements inclus.
+Utilise EXACTEMENT la configuration de choix fournie pour chaque id ; ne remplace pas une option
+par une autre afin d'obtenir PASS. Si cette configuration n'est pas verifiable, explique le doute.
+Ne transforme pas un ingredient habituel en ingredient ecrit. Ne demande pas de certification pour
+une composition simple suffisamment decrite. Un manque d'exhaustivite abstrait ne suffit pas a douter.
+Applique les memes regles explicit_conflict/uncertainty/reason et retourne seulement les ids cibles.
+N'evalue pas uniquement la farce ou les ingredients listes. Controle aussi la pate, le pain,
+la cuisson et les composants fixes pour chaque restriction. Une pate feuilletee non detaillee peut
+laisser un doute concret sur sa matiere grasse laitiere, meme avec farce vegetale ou viande.
+Les listes de composants included_dishes sont des inclusions explicites, meme sans repetition dans
+la description. Utilise les fiches des composants pour identifier les vrais aliments incompatibles.

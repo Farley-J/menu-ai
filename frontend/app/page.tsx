@@ -5,7 +5,8 @@ import { useState } from "react";
 import { AnalyzeButton } from "@/components/AnalyzeButton";
 import { MenuUploader } from "@/components/MenuUploader";
 import { RestrictionSelector } from "@/components/RestrictionSelector";
-import { savePendingFileName } from "@/lib/analysis-storage";
+import { analyzeMenu } from "@/lib/api";
+import { setPendingAnalysisRequest } from "@/lib/pending-request";
 import type { RestrictionId } from "@/lib/restrictions";
 
 export default function Home() {
@@ -20,7 +21,9 @@ export default function Home() {
       return;
     }
 
-    savePendingFileName(file.name);
+    // Start the backend call immediately, then show the waiting page.
+    const resultPromise = analyzeMenu(file, restrictions);
+    setPendingAnalysisRequest({ file, restrictions, resultPromise });
     router.push("/analyzing");
   }
 
@@ -48,15 +51,15 @@ export default function Home() {
             </svg>
           </span>
           <p className="text-sm font-semibold tracking-[0.2em] text-[var(--accent,#D97757)] uppercase">
-            Menu AI
+            Menu IA
           </p>
         </div>
         <h1 className="max-w-2xl text-3xl font-semibold tracking-tight text-[var(--text-primary,#252525)] sm:text-4xl">
           Analyse ton menu selon tes restrictions
         </h1>
         <p className="max-w-xl text-base leading-7 text-[var(--text-secondary,#6B6B66)]">
-          Téléverse un menu PDF, choisis tes contraintes alimentaires, puis lance
-          l’analyse.
+          Téléverse un menu (PDF ou photo), choisis tes contraintes alimentaires,
+          puis lance l’analyse.
         </p>
       </header>
 
@@ -71,7 +74,7 @@ export default function Home() {
           {!canAnalyze && (
             <p className="text-sm text-[var(--text-secondary,#6B6B66)]">
               {!file
-                ? "Sélectionne un PDF pour continuer."
+                ? "Sélectionne un menu (PDF ou image) pour continuer."
                 : "Sélectionne au moins une restriction alimentaire."}
             </p>
           )}

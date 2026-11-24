@@ -12,9 +12,9 @@ export function restrictionLabel(id: string): string {
 export function statusLabel(status: RestrictionStatus): string {
   switch (status) {
     case "PASS":
-      return "Compatible";
+      return "Conforme";
     case "FAIL":
-      return "Non compatible";
+      return "Non conforme";
     case "UNKNOWN":
       return "À vérifier";
   }
@@ -34,16 +34,30 @@ export function statusIcon(status: RestrictionStatus): string {
 export function recommendationLabel(recommendation: Recommendation): string {
   switch (recommendation) {
     case "RECOMMENDED":
-      return "Recommandé";
+      return "Respecte les restrictions";
     case "VERIFY":
-      return "À vérifier";
+      return "À vérifier auprès du restaurant";
     case "NOT_RECOMMENDED":
-      return "Non recommandé";
+      return "Ne respecte pas les restrictions";
   }
 }
 
-export function scoreTone(score: number): "success" | "warning" | "danger" {
-  if (score >= 70) return "success";
-  if (score >= 45) return "warning";
-  return "danger";
+export function recommendationTone(
+  recommendation: Recommendation,
+): "success" | "warning" | "danger" {
+  switch (recommendation) {
+    case "RECOMMENDED":
+      return "success";
+    case "VERIFY":
+      return "warning";
+    case "NOT_RECOMMENDED":
+      return "danger";
+  }
+}
+
+export function recommendationColor(recommendation: Recommendation): string {
+  const tone = recommendationTone(recommendation);
+  if (tone === "success") return "var(--success, #2E7D5B)";
+  if (tone === "warning") return "var(--warning, #D99B2B)";
+  return "var(--danger, #C94C4C)";
 }

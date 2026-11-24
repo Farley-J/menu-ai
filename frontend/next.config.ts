@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Cache le badge "N" (Next.js Dev Tools) en bas de page
   devIndicators: false,
+  experimental: {
+    // Required by Next.js security agent upgrade flow
+    agentUpgrade: "security",
+  },
   turbopack: {
     rules: {
       "*.css": {

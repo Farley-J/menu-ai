@@ -32,6 +32,12 @@ backend/*.py[cod]
 backend/.pytest_cache/
 backend/.mypy_cache/
 backend/*.egg-info/
+backend/AI/analyses/
+backend/analyses/
+
+# Local demo PDFs
+menu-*.pdf*
+test_plats.pdf
 
 # Logs / temp
 *.log

@@ -16,7 +16,6 @@ export interface Meal {
   description?: string | null;
   ingredients: string[];
   restriction_checks: RestrictionCheck[];
-  score: number;
   recommendation: Recommendation;
 }
 

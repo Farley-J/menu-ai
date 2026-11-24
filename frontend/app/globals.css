@@ -40,10 +40,15 @@
     --info: #4f7cac;
   }
 
+  html {
+    background-color: var(--background);
+  }
+
   body {
     min-height: 100vh;
     color: var(--text-primary);
-    background:
+    background-color: var(--background);
+    background-image:
       radial-gradient(
         ellipse 70% 45% at 0% 0%,
         color-mix(in srgb, var(--secondary) 28%, transparent) 0%,
@@ -53,8 +58,9 @@
         ellipse 50% 35% at 100% 0%,
         color-mix(in srgb, var(--accent) 10%, transparent) 0%,
         transparent 50%
-      ),
-      var(--background);
+      );
+    background-attachment: fixed;
+    background-repeat: no-repeat;
     font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   }
 }

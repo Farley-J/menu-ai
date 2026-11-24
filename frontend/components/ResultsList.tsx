@@ -1,17 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MealCard } from "@/components/MealCard";
 import { StatusPanel } from "@/components/StatusPanel";
 import type { MenuAnalysisResponse } from "@/lib/types";
+
+const PAGE_SIZE = 10;
 
 type ResultsListProps = {
   analysis: MenuAnalysisResponse;
 };
 
 export function ResultsList({ analysis }: ResultsListProps) {
-  const [index, setIndex] = useState(0);
+  const [page, setPage] = useState(0);
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
   const total = analysis.meals.length;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  useEffect(() => {
+    setPage(0);
+    setOpenIndex(null);
+  }, [analysis]);
 
   if (total === 0) {
     return (
@@ -29,19 +38,25 @@ export function ResultsList({ analysis }: ResultsListProps) {
         <StatusPanel
           tone="warning"
           title="Aucun plat trouvé"
-          message="L’analyse n’a retourné aucun plat compatible ou identifiable sur ce menu. Essaie un autre PDF ou d’autres restrictions."
+          message="L’analyse n’a retourné aucun plat identifiable sur ce menu. Essaie un autre fichier ou d’autres restrictions."
         />
       </section>
     );
   }
 
-  const meal = analysis.meals[index];
-  if (!meal) {
-    return null;
-  }
+  const safePage = Math.min(page, pageCount - 1);
+  const start = safePage * PAGE_SIZE;
+  const pageMeals = analysis.meals.slice(start, start + PAGE_SIZE);
+  const canGoPrev = safePage > 0;
+  const canGoNext = safePage < pageCount - 1;
+  const rangeStart = start + 1;
+  const rangeEnd = start + pageMeals.length;
 
-  const canGoPrev = index > 0;
-  const canGoNext = index < total - 1;
+  function goToPage(next: number) {
+    setPage(next);
+    setOpenIndex(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   return (
     <section className="space-y-4">
@@ -55,51 +70,59 @@ export function ResultsList({ analysis }: ResultsListProps) {
           </p>
         )}
         <p className="text-sm text-[var(--text-secondary,#6B6B66)]">
-          Plat {index + 1} sur {total} — données de démonstration
+          {total} plat{total > 1 ? "s" : ""}
+        </p>
+        <p className="text-sm text-[var(--text-secondary,#6B6B66)]">
+          Affichage {rangeStart}–{rangeEnd}
+          {pageCount > 1 ? ` · page ${safePage + 1} sur ${pageCount}` : null}
         </p>
       </div>
 
-      <div className="flex items-stretch gap-2 sm:gap-3">
-        <button
-          type="button"
-          aria-label="Plat précédent"
-          disabled={!canGoPrev}
-          onClick={() => setIndex((current) => Math.max(0, current - 1))}
-          className="flex size-11 shrink-0 items-center justify-center self-center rounded-full border border-[var(--border,#E5E0D8)] bg-[var(--surface,#FFFFFF)] text-xl text-[var(--text-primary,#252525)] shadow-sm transition enabled:hover:border-[var(--text-secondary,#6B6B66)] enabled:hover:bg-[color-mix(in_srgb,var(--text-primary,#252525)_6%,var(--surface,#FFFFFF))] disabled:cursor-not-allowed disabled:opacity-35"
+      <ul className="space-y-3">
+        {pageMeals.map((meal, index) => {
+          const absoluteIndex = start + index;
+          return (
+            <li key={`${meal.name}-${absoluteIndex}`}>
+              <MealCard
+                meal={meal}
+                expanded={openIndex === absoluteIndex}
+                onToggle={() =>
+                  setOpenIndex((current) =>
+                    current === absoluteIndex ? null : absoluteIndex,
+                  )
+                }
+              />
+            </li>
+          );
+        })}
+      </ul>
+
+      {pageCount > 1 && (
+        <nav
+          aria-label="Pagination des résultats"
+          className="flex flex-wrap items-center justify-between gap-3 pt-2"
         >
-          ‹
-        </button>
-
-        <div className="min-w-0 flex-1">
-          <MealCard meal={meal} />
-        </div>
-
-        <button
-          type="button"
-          aria-label="Plat suivant"
-          disabled={!canGoNext}
-          onClick={() => setIndex((current) => Math.min(total - 1, current + 1))}
-          className="flex size-11 shrink-0 items-center justify-center self-center rounded-full border border-[var(--border,#E5E0D8)] bg-[var(--surface,#FFFFFF)] text-xl text-[var(--text-primary,#252525)] shadow-sm transition enabled:hover:border-[var(--text-secondary,#6B6B66)] enabled:hover:bg-[color-mix(in_srgb,var(--text-primary,#252525)_6%,var(--surface,#FFFFFF))] disabled:cursor-not-allowed disabled:opacity-35"
-        >
-          ›
-        </button>
-      </div>
-
-      <div className="flex justify-center gap-2">
-        {analysis.meals.map((item, dotIndex) => (
           <button
-            key={item.name}
             type="button"
-            aria-label={`Aller au plat ${dotIndex + 1}`}
-            onClick={() => setIndex(dotIndex)}
-            className={`size-2 rounded-full transition ${
-              dotIndex === index
-                ? "bg-[var(--primary,#2F5D50)]"
-                : "bg-[var(--border,#E5E0D8)]"
-            }`}
-          />
-        ))}
-      </div>
+            disabled={!canGoPrev}
+            onClick={() => goToPage(safePage - 1)}
+            className="rounded-lg border border-[var(--border,#E5E0D8)] bg-[var(--surface,#FFFFFF)] px-4 py-2 text-sm font-medium text-[var(--text-primary,#252525)] transition enabled:hover:border-[var(--text-secondary,#6B6B66)] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            ← Précédent
+          </button>
+          <p className="text-sm text-[var(--text-secondary,#6B6B66)]">
+            Page {safePage + 1} / {pageCount}
+          </p>
+          <button
+            type="button"
+            disabled={!canGoNext}
+            onClick={() => goToPage(safePage + 1)}
+            className="rounded-lg border border-[var(--border,#E5E0D8)] bg-[var(--surface,#FFFFFF)] px-4 py-2 text-sm font-medium text-[var(--text-primary,#252525)] transition enabled:hover:border-[var(--text-secondary,#6B6B66)] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Suivant →
+          </button>
+        </nav>
+      )}
     </section>
   );
 }
