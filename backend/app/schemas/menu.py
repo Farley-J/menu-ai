@@ -15,6 +15,7 @@ class RestrictionCheck(BaseModel):
 
 class Meal(BaseModel):
     name: str
+    original_name: str | None = None
     description: str | None = None
     ingredients: list[str] = Field(default_factory=list)
     restriction_checks: list[RestrictionCheck] = Field(default_factory=list)
@@ -23,4 +24,6 @@ class Meal(BaseModel):
 
 class MenuAnalysisResponse(BaseModel):
     restaurant_name: str | None = None
+    menu_language: str | None = None
+    server_alert: str | None = None
     meals: list[Meal] = Field(default_factory=list)

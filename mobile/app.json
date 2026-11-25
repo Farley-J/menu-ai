@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "Menu Restriction Analyzer",
+    "slug": "menu-restriction-analyzer-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Autoriser la caméra pour photographier le menu du restaurant.",
+        "NSPhotoLibraryUsageDescription": "Autoriser la galerie pour choisir une photo de menu."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FAF7F2",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_MEDIA_IMAGES"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Autoriser la caméra pour photographier le menu du restaurant.",
+          "photosPermission": "Autoriser la galerie pour choisir une photo de menu."
+        }
+      ]
+    ]
+  }
+}

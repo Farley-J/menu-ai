@@ -1,11 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnalyzeButton } from "@/components/AnalyzeButton";
 import { MenuUploader } from "@/components/MenuUploader";
+import { ProfileSwitcher } from "@/components/ProfileSwitcher";
 import { RestrictionSelector } from "@/components/RestrictionSelector";
 import { analyzeMenu } from "@/lib/api";
+import { getPitchProfile } from "@/lib/pitch-data";
+import {
+  clearActiveProfileId,
+  loadActiveProfileId,
+  saveActiveProfileId,
+} from "@/lib/pitch-storage";
 import { setPendingAnalysisRequest } from "@/lib/pending-request";
 import type { RestrictionId } from "@/lib/restrictions";
 
@@ -13,8 +21,35 @@ export default function Home() {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [restrictions, setRestrictions] = useState<RestrictionId[]>([]);
+  const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const storedId = loadActiveProfileId();
+    const profile = getPitchProfile(storedId);
+    if (!profile) {
+      return;
+    }
+    setActiveProfileId(profile.id);
+    setRestrictions([...profile.restrictionIds]);
+  }, []);
 
   const canAnalyze = file !== null && restrictions.length > 0;
+
+  function handleSelectProfile(profileId: string) {
+    const profile = getPitchProfile(profileId);
+    if (!profile) {
+      return;
+    }
+    setActiveProfileId(profile.id);
+    setRestrictions([...profile.restrictionIds]);
+    saveActiveProfileId(profile.id);
+  }
+
+  function handleClearProfile() {
+    setActiveProfileId(null);
+    setRestrictions([]);
+    clearActiveProfileId();
+  }
 
   function handleAnalyze() {
     if (!canAnalyze || !file) {
@@ -50,21 +85,32 @@ export default function Home() {
               <path d="M19 3v18" />
             </svg>
           </span>
-          <p className="text-sm font-semibold tracking-[0.2em] text-[var(--accent,#D97757)] uppercase">
-            Menu IA
+          <p className="text-sm font-semibold tracking-[0.12em] text-[var(--accent,#D97757)] uppercase sm:tracking-[0.16em]">
+            Menu Restriction Analyzer
           </p>
         </div>
         <h1 className="max-w-2xl text-3xl font-semibold tracking-tight text-[var(--text-primary,#252525)] sm:text-4xl">
           Analyse ton menu selon tes restrictions
         </h1>
         <p className="max-w-xl text-base leading-7 text-[var(--text-secondary,#6B6B66)]">
-          Téléverse un menu (PDF ou photo), choisis tes contraintes alimentaires,
-          puis lance l’analyse.
+          Téléverse un menu (PDF ou photo), dans n’importe quelle langue, choisis
+          tes contraintes alimentaires, puis lance l’analyse.
         </p>
+        <Link
+          href="/pricing"
+          className="text-sm font-medium text-[var(--primary,#2F5D50)] underline-offset-4 transition hover:underline"
+        >
+          Voir les offres
+        </Link>
       </header>
 
       <div className="space-y-8">
         <MenuUploader file={file} onFileChange={setFile} />
+        <ProfileSwitcher
+          activeProfileId={activeProfileId}
+          onSelect={handleSelectProfile}
+          onClear={handleClearProfile}
+        />
         <RestrictionSelector
           selected={restrictions}
           onChange={setRestrictions}

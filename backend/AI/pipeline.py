@@ -19,7 +19,10 @@ class FoodText(StrictModel):
     category: Literal['main','starter','dessert','set_menu','side','drink','other','option']
     section: str | None
     included_dishes: list[str]
-    name: str = Field(min_length=1)
+    name: str = Field(min_length=1, description='Titre du plat en francais.')
+    original_name: str | None = Field(
+        description='Titre exact sur le menu source (langue d’origine). null si le menu est deja en francais.'
+    )
     description: str | None
     ingredients: list[str]
 
@@ -35,10 +38,17 @@ class ChoiceGroup(StrictModel):
     options: list[Choice]
 
 class PageText(StrictModel):
+    menu_language: str | None = Field(
+        description='Code ISO 639-1 de la langue SOURCE du document (fr, en, es, …), avant traduction. null si indetectable.'
+    )
     restaurant_name: str | None
     meals: list[FoodText]
     choice_groups: list[ChoiceGroup]
     warnings: list[str]
+
+
+class ServerAlertOut(StrictModel):
+    message: str = Field(min_length=1, max_length=800)
 
 class Check(StrictModel):
     restriction: str
@@ -130,6 +140,18 @@ def _validate_page(page):
     if option_only_group(rows) and not any(keep_meal(m.name,m.category,m.section) and m.category!='option' for m in page.meals):
         raise AnalysisError('Grille de choix sans preparation. Lecture conservee ; verifier cette page avant une relecture volontaire.')
 
+def resolve_menu_language(pages):
+    """Majority ISO 639-1 code across pages; ignore invalid values."""
+    codes=[]
+    for page in pages:
+        lang=(page.menu_language or '').strip().lower()
+        if re.fullmatch(r'[a-z]{2}',lang):
+            codes.append(lang)
+    if not codes:
+        return None
+    return Counter(codes).most_common(1)[0][0]
+
+
 def prepare_menu(pages):
     """Keep text, source relations and components; add choices to final descriptions only."""
     rows=[];groups=[];warnings=[]
@@ -150,7 +172,55 @@ def prepare_menu(pages):
         if missing:row['description']=' '.join(filter(None,[row['description'],'Choix mentionnes : '+', '.join(missing)+'.']))
     # Side/component rows stay in text context but are never returned as public dishes.
     return {'restaurant_name':resolve_restaurant_name([p.restaurant_name for p in pages])[0],
+            'menu_language':resolve_menu_language(pages),
             'meals':rows,'choice_groups':groups,'warnings':warnings}
+
+
+def generate_server_alert(menu_language,restrictions,*,client,model=MODEL,effort=EFFORT_FAST,
+                          max_output_tokens=1200,cache_dir=None):
+    """Return (message|None, usage_stats). Skip API for fr/en/unknown language."""
+    stats=_stats()
+    lang=(menu_language or '').strip().lower()
+    # Waiter card only for menus that are neither French nor English.
+    if lang in {'','fr','en'} or not re.fullmatch(r'[a-z]{2}',lang):
+        return None,stats
+    payload={
+        'menu_language':lang,
+        'restrictions':{r:RESTRICTIONS[r] for r in restrictions},
+    }
+    prompt=(ROOT/'server_alert_prompt.txt').read_text()
+    key=_path(cache_dir,'server_alert',{'model':model,'effort':effort,'prompt':prompt,
+                                        'schema':ServerAlertOut.model_json_schema(),'input':payload})
+    cached=_cached(key,ServerAlertOut)
+    if cached is not None:
+        stats['cache_hits']=1
+        return (cached.message.strip() or None),stats
+    parsed,part=_call(client,prompt,[{'type':'input_text','text':_json(payload)}],ServerAlertOut,
+                      model,max_output_tokens,effort)
+    _save(key,parsed.model_dump())
+    _add(stats,part,'server_alert')
+    return (parsed.message.strip() or None),stats
+
+
+def attach_server_fields(result,menu,*,restrictions,client,model=MODEL,effort=EFFORT_FAST,
+                         max_output_tokens=MAX_OUTPUT_TOKENS,cache_dir=None,progress=None):
+    """Add menu_language + conditional server_alert onto the public result dict."""
+    language=menu.get('menu_language')
+    result['menu_language']=language
+    result['server_alert']=None
+    try:
+        if progress and language not in (None,'fr','en'):
+            progress('Message pour le serveur…')
+        message,alert_stats=generate_server_alert(
+            language,restrictions,client=client,model=model,effort=effort,
+            max_output_tokens=min(1200,max_output_tokens),cache_dir=cache_dir,
+        )
+        result['server_alert']=message
+    except AnalysisError:
+        # Pitch-safe: analysis results stay usable if the alert call fails.
+        alert_stats=_stats()
+        result['server_alert']=None
+    return result,alert_stats
 
 def review_payload(menu,restrictions):
     # No PDF, no base64, no former decisions and no duplicated prose in requested output.
@@ -403,7 +473,15 @@ def analyze_file_fast(path,restrictions,*,client,cache_dir=None,model=MODEL,effo
                               max_output_tokens=max_output_tokens,progress=progress)
         _add(stats,part,'review');stage_usage['evaluation']=part;diagnostic['primary_response']=primary.model_dump()
         result=public_result(menu,primary,restrictions)
-        diagnostic.update(usage=stats,stage_usage=stage_usage,summary=status_summary(result),completed=True)
+        stage='server_alert'
+        result,alert_part=attach_server_fields(
+            result,menu,restrictions=restrictions,client=client,model=model,effort=effort,
+            max_output_tokens=max_output_tokens,cache_dir=cache_dir,progress=progress,
+        )
+        _add(stats,alert_part,'server_alert');stage_usage['server_alert']=alert_part
+        diagnostic.update(usage=stats,stage_usage=stage_usage,summary=status_summary(result),
+                          menu_language=result.get('menu_language'),
+                          server_alert=result.get('server_alert'),completed=True)
         _save(None if cache_dir is None else Path(cache_dir).parent/'diagnostic.json',diagnostic)
         stats['stage_usage']=stage_usage
         return result,stats
@@ -459,7 +537,15 @@ def analyze_file(path,restrictions,*,client,cache_dir=None,model=MODEL,effort=EF
             model=model,effort=effort,max_output_tokens=max_output_tokens,progress=progress)
         _add(stats,part,'audit');stage_usage['verification']=part;diagnostic['audit']=audit
         result=public_result(menu,checked,restrictions)
-        diagnostic.update(usage=stats,stage_usage=stage_usage,summary=status_summary(result),completed=True)
+        stage='server_alert'
+        result,alert_part=attach_server_fields(
+            result,menu,restrictions=restrictions,client=client,model=model,effort=effort,
+            max_output_tokens=max_output_tokens,cache_dir=cache_dir,progress=progress,
+        )
+        _add(stats,alert_part,'server_alert');stage_usage['server_alert']=alert_part
+        diagnostic.update(usage=stats,stage_usage=stage_usage,summary=status_summary(result),
+                          menu_language=result.get('menu_language'),
+                          server_alert=result.get('server_alert'),completed=True)
         _save(None if cache_dir is None else Path(cache_dir).parent/'diagnostic.json',diagnostic)
         stats['stage_usage']=stage_usage
         return result,stats

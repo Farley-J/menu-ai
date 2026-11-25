@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { PitchChrome } from "@/components/PitchChrome";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,9 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Menu IA",
+  title: "Menu Restriction Analyzer",
   description:
-    "Analyse un menu de restaurant selon tes restrictions alimentaires.",
+    "Analyse des menus en plusieurs langues selon tes restrictions alimentaires, en toute sérénité.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -55,7 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             background-repeat: no-repeat;
           }
         `}</style>
-        {children}
+        <PitchChrome>{children}</PitchChrome>
       </body>
     </html>
   );

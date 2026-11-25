@@ -40,6 +40,13 @@ export function MealCard({ meal, expanded, onToggle }: MealCardProps) {
           <h3 className="text-base font-semibold text-[var(--text-primary,#252525)]">
             {meal.name}
           </h3>
+          {meal.original_name &&
+            meal.original_name.trim().toLowerCase() !==
+              meal.name.trim().toLowerCase() && (
+              <p className="text-sm text-[var(--text-secondary,#6B6B66)]">
+                {meal.original_name}
+              </p>
+            )}
           <p className="text-sm font-medium" style={{ color }}>
             {recommendationLabel(meal.recommendation)}
           </p>

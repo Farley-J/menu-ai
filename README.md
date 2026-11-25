@@ -6,6 +6,7 @@ Web app: upload a restaurant menu (PDF or photo), select dietary restrictions, g
 
 ```text
 frontend/     # Next.js (React, TypeScript, Tailwind)
+mobile/       # Expo pilot (photo + restrictions + results)
 backend/
   app/        # FastAPI API (owned by FE/BE)
   AI/         # AI analysis module (teammate) — treated as dependency
@@ -14,7 +15,8 @@ backend/
 ## Architecture
 
 ```text
-Browser / Next.js → FastAPI (/api/analyze-menu) → AI pipeline → scored JSON → frontend
+Browser / Next.js  ┐
+Expo mobile        ┼→ FastAPI (/api/analyze-menu) → AI pipeline → JSON
 ```
 
 The frontend never talks to OpenAI. Secrets stay in backend env vars only (`OPENAI_API_KEY`).
@@ -50,3 +52,14 @@ Open http://localhost:3000
 `NEXT_PUBLIC_API_URL` should point to the FastAPI wrapper (default example: `http://127.0.0.1:8001`).
 
 Also allow CORS origin `http://localhost:3000` (already configured in `backend/app/main.py`).
+
+## Mobile (Expo)
+
+```powershell
+cd mobile
+copy .env.example .env
+npm install
+npm start
+```
+
+See [`mobile/README.md`](mobile/README.md). For a physical phone, set `EXPO_PUBLIC_API_URL` to your PC LAN IP and start uvicorn with `--host 0.0.0.0`.

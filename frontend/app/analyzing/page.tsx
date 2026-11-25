@@ -78,8 +78,8 @@ export default function AnalyzingPage() {
       />
 
       <div className="space-y-3">
-        <p className="text-sm font-semibold tracking-[0.2em] text-[var(--accent,#D97757)] uppercase">
-          Menu IA
+        <p className="text-sm font-semibold tracking-[0.12em] text-[var(--accent,#D97757)] uppercase sm:tracking-[0.16em]">
+          Menu Restriction Analyzer
         </p>
         <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary,#252525)] sm:text-3xl">
           Analyse en cours

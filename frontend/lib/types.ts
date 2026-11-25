@@ -13,6 +13,7 @@ export interface RestrictionCheck {
 
 export interface Meal {
   name: string;
+  original_name?: string | null;
   description?: string | null;
   ingredients: string[];
   restriction_checks: RestrictionCheck[];
@@ -21,5 +22,7 @@ export interface Meal {
 
 export interface MenuAnalysisResponse {
   restaurant_name?: string | null;
+  menu_language?: string | null;
+  server_alert?: string | null;
   meals: Meal[];
 }

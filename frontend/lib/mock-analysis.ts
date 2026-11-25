@@ -3,9 +3,12 @@ import type { MenuAnalysisResponse } from "@/lib/types";
 /** Kept for local UI demos without the backend. Production flow uses the API. */
 export const MOCK_ANALYSIS: MenuAnalysisResponse = {
   restaurant_name: "Bistro du Marché",
+  menu_language: "fr",
+  server_alert: null,
   meals: [
     {
       name: "Salade de quinoa",
+      original_name: null,
       description: "Quinoa, avocat, concombre, tomates cerises et vinaigrette",
       ingredients: [
         "quinoa",
@@ -36,6 +39,7 @@ export const MOCK_ANALYSIS: MenuAnalysisResponse = {
     },
     {
       name: "Saumon grillé",
+      original_name: null,
       description: "Saumon, légumes de saison et riz basmati",
       ingredients: ["saumon", "riz", "brocoli", "huile d'olive"],
       restriction_checks: [
@@ -55,6 +59,7 @@ export const MOCK_ANALYSIS: MenuAnalysisResponse = {
     },
     {
       name: "Risotto aux champignons",
+      original_name: null,
       description: "Riz arborio, champignons, parmesan et beurre",
       ingredients: [
         "riz arborio",
@@ -82,5 +87,7 @@ export const MOCK_ANALYSIS: MenuAnalysisResponse = {
 
 export const MOCK_ANALYSIS_EMPTY: MenuAnalysisResponse = {
   restaurant_name: "Café sans plat",
+  menu_language: "fr",
+  server_alert: null,
   meals: [],
 };

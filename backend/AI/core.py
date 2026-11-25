@@ -67,6 +67,8 @@ def _merge_meals(meals):
             result.append(deepcopy(meal)); continue
         if not existing['description']:
             existing['description'] = meal['description']
+        if not existing.get('original_name') and meal.get('original_name'):
+            existing['original_name'] = meal['original_name']
         known = {normalized(i) for i in existing['ingredients']}
         for ingredient in meal['ingredients']:
             if normalized(ingredient) not in known:

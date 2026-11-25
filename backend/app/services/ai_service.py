@@ -71,8 +71,15 @@ def _normalize_public_meal(raw_meal: dict) -> dict:
 
     recommendation = derive_recommendation(checks)
 
+    original_name = raw_meal.get("original_name")
+    if not isinstance(original_name, str) or not original_name.strip():
+        original_name = None
+    else:
+        original_name = original_name.strip()
+
     return {
         "name": raw_meal.get("name") or "Plat sans nom",
+        "original_name": original_name,
         "description": raw_meal.get("description"),
         "ingredients": list(raw_meal.get("ingredients") or []),
         "restriction_checks": checks,
@@ -80,11 +87,32 @@ def _normalize_public_meal(raw_meal: dict) -> dict:
     }
 
 
+def _normalize_menu_language(value: object) -> str | None:
+    if not isinstance(value, str):
+        return None
+    lang = value.strip().lower()
+    if len(lang) != 2 or not lang.isalpha():
+        return None
+    return lang
+
+
 def to_menu_analysis(raw: dict) -> MenuAnalysisResponse:
     meals = [_normalize_public_meal(meal) for meal in raw.get("meals") or []]
     meals.sort(key=lambda meal: recommendation_sort_key(meal["recommendation"]))
+    menu_language = _normalize_menu_language(raw.get("menu_language"))
+    server_alert = raw.get("server_alert")
+    if not isinstance(server_alert, str) or not server_alert.strip():
+        server_alert = None
+    elif menu_language in (None, "fr", "en"):
+        # Safety net: never surface a server card for FR/EN menus.
+        server_alert = None
+    else:
+        server_alert = server_alert.strip()
+
     return MenuAnalysisResponse(
         restaurant_name=raw.get("restaurant_name"),
+        menu_language=menu_language,
+        server_alert=server_alert,
         meals=meals,
     )
 

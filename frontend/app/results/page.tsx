@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ResultsList } from "@/components/ResultsList";
+import { ServerAlertBanner } from "@/components/ServerAlertBanner";
 import { StatusPanel } from "@/components/StatusPanel";
 import { loadAnalysis } from "@/lib/analysis-storage";
 import type { MenuAnalysisResponse } from "@/lib/types";
@@ -48,6 +49,13 @@ export default function ResultsPage() {
           Résultats de l’analyse
         </h1>
       </header>
+
+      {analysis.server_alert ? (
+        <ServerAlertBanner
+          message={analysis.server_alert}
+          menuLanguage={analysis.menu_language}
+        />
+      ) : null}
 
       <ResultsList analysis={analysis} />
     </main>
