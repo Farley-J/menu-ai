@@ -1,0 +1,82 @@
+---
+description: >-
+  Local startup runbook. Use when the user asks to start, restart, bring up,
+  or get frontend/backend/mobile running for testing (Expo Go, E2E, demos).
+alwaysApply: false
+---
+
+# Local startup — Menu AI
+
+When asked to get everything running for testing, follow this runbook. Do not reinvent ports or env paths.
+
+## Services
+
+| Service | Dir | URL | Start |
+|---|---|---|---|
+| Backend FastAPI | `backend/` | `http://127.0.0.1:8001` | uvicorn (see below) |
+| Web Next.js | `frontend/` | `http://localhost:3000` | `npm run dev` |
+| Mobile Expo | `mobile/` | Metro `http://localhost:8081` | `npm start` |
+
+Health checks after start:
+- `GET http://127.0.0.1:8001/health` → `{"status":"ok",...}`
+- Web: `http://localhost:3000` → 200
+- Expo: `http://localhost:8081` → 200
+
+## PowerShell path pitfall
+
+Workspace path contains `d'applications`. Prefer `Set-Location -LiteralPath "..."` and `Join-Path $env:USERPROFILE "OneDrive\Documents\HEC\..."`. Ignore wrapper `Set-Location` errors that still let commands run.
+
+## Backend (required workaround)
+
+Do **not** rely on `backend/.venv` under OneDrive (Python 3.15): Windows Application Control blocks `pydantic_core` DLLs there.
+
+Use the external venv:
+
+```powershell
+$backend = Join-Path $env:USERPROFILE "OneDrive\Documents\HEC\AUT2026\TECH60711 - Réalisation d'applications d'intelligence artificielle\TP\Travail Equipe\backend"
+$venvPy = Join-Path $env:LOCALAPPDATA "menu-ai-backend-venv\Scripts\python.exe"
+# If missing: create with Python 3.14, then pip install -r backend/requirements.txt
+Set-Location -LiteralPath $backend
+& $venvPy -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8001
+```
+
+- Port **8001** (not 8000). Host `0.0.0.0` so phones on LAN can reach it.
+- Env: `backend/.env` with `OPENAI_API_KEY`.
+- Before restart: kill PIDs listening on 8001 / uvicorn with that command line.
+
+## Frontend
+
+```powershell
+# from frontend/
+# .env.local → NEXT_PUBLIC_API_URL=http://127.0.0.1:8001
+npm run dev
+```
+
+## Mobile (Expo Go)
+
+```powershell
+# from mobile/
+# .env → EXPO_PUBLIC_API_URL for the phone (LAN IP of PC), e.g. http://192.168.x.x:8001
+# Refresh LAN IP if Wi-Fi changed; do not leave a dead Cloudflare tunnel URL.
+npm start
+```
+
+Phone checklist to tell the user:
+1. Same Wi-Fi as PC
+2. Close old Expo Go project → rescan QR from current Metro
+3. Home banner **Serveur OK** confirms API reachability
+4. After any `.env` change: restart Expo
+
+If LAN fails: `npx expo start --tunnel`, and optionally a Cloudflare tunnel for the API — update `EXPO_PUBLIC_API_URL`, then restart Expo.
+
+## Procedure
+
+1. Check existing terminals / ports 8001, 3000, 8081 — reuse healthy processes; only restart what is down or stale.
+2. Start backend → verify `/health`.
+3. Start frontend → verify `:3000`.
+4. Start Expo → verify `:8081`; confirm `mobile/.env` API URL matches current PC LAN IP if testing on a physical phone.
+5. Report the three URLs + phone tip; stop and wait.
+
+## Known non-startup failures
+
+`PASS sans configuration commune precise pour les choix du plat` → AI validation 502, not a dead server. Restart alone will not fix; needs AI/guardrail investigation if the user wants that fixed.

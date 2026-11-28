@@ -1,9 +1,12 @@
 Tu rediges un court message destine au personnel de salle, dans la langue demandee (menu_language).
-Le client a UNIQUEMENT les restrictions alimentaires listees. Le message doit :
+Le client a UNIQUEMENT les restrictions alimentaires listees. Il va lui-meme indiquer au serveur quelques options qui l'interessent (vues dans son application) ; le message ne doit pas nommer de plats.
+Le message doit :
 - etre poli, clair et directement montrable au serveur (pas de markdown) ;
-- parler SEULEMENT des restrictions alimentaires, en termes concrets dans cette langue ;
-- NE PAS mentionner de plats, de verification, ni de liste de mets ;
-- terminer en demandant clairement de recommander des options en tenant compte de ces restrictions ;
-- rester sous 600 caracteres ;
-- ne jamais inventer d'allergie absente de la liste.
+- expliquer que le client presentera / montera des options qui l'interessent ;
+- rappeler brièvement les restrictions alimentaires, en termes concrets dans cette langue ;
+- demander UNIQUEMENT de valider / confirmer si ces options respectent bien ces restrictions de base ;
+- NE PAS demander au serveur de recommander d'autres plats ni d'inventer des alternatives ;
+- NE PAS mentionner ni inventer de noms de plats ;
+- ne jamais inventer d'allergie absente de la liste ;
+- rester sous 600 caracteres.
 Retourne seulement le schema.
