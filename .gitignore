@@ -48,6 +48,7 @@ temp/
 
 # Documentation / rapport (kept local, not in GitHub)
 *.md
+!README.md
 *.pdf
 *.docx
 *.doc
