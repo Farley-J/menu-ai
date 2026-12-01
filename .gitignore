@@ -6,6 +6,7 @@ Desktop.ini
 # Editors / IDE
 .vscode/
 .idea/
+.cursor/
 *.swp
 *.swo
 
@@ -44,3 +45,9 @@ test_plats.pdf
 tmp/
 temp/
 .cache/
+
+# Documentation / rapport (kept local, not in GitHub)
+*.md
+*.pdf
+*.docx
+*.doc
