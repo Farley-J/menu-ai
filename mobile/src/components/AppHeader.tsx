@@ -43,7 +43,7 @@ export function AppHeader() {
   return (
     <View style={styles.row}>
       <BrandIcon />
-      <Text style={styles.name}>Menu Restriction Analyzer</Text>
+      <Text style={styles.name}>MenuSafe</Text>
     </View>
   );
 }
@@ -68,7 +68,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "700",
     letterSpacing: 1.5,
-    textTransform: "uppercase",
     color: colors.accent,
   },
 });

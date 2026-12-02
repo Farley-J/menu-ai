@@ -85,8 +85,8 @@ export default function Home() {
               <path d="M19 3v18" />
             </svg>
           </span>
-          <p className="text-sm font-semibold tracking-[0.12em] text-[var(--accent,#D97757)] uppercase sm:tracking-[0.16em]">
-            Menu Restriction Analyzer
+          <p className="text-sm font-semibold tracking-[0.12em] text-[var(--accent,#D97757)] sm:tracking-[0.16em]">
+            MenuSafe
           </p>
         </div>
         <h1 className="max-w-2xl text-3xl font-semibold tracking-tight text-[var(--text-primary,#252525)] sm:text-4xl">

@@ -6,7 +6,7 @@ EFFORT_FAST='none'
 MAX_OUTPUT_TOKENS=32000
 MAX_CHECKS_PER_BATCH=200
 MAX_BYTES=20*1024*1024
-# Catalogue MVP Menu AI (IDs partagés frontend + backend)
+# Catalogue MVP MenuSafe (IDs partagés frontend + backend)
 RESTRICTIONS={
     'dairy_free': 'Sans lait ni produits laitiers ; sans lactose ne signifie pas sans lait.',
     'gluten_free': 'Sans gluten : notamment ble, orge, seigle ; cereales, sauces et panures non detaillees a verifier.',

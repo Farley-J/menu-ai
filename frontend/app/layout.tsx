@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Menu Restriction Analyzer",
+  title: "MenuSafe",
   description:
     "Analyse des menus en plusieurs langues selon tes restrictions alimentaires, en toute sérénité.",
 };

@@ -1,4 +1,4 @@
-"""Menu AI backend — owns HTTP API; AI module stays an external dependency."""
+"""MenuSafe backend — owns HTTP API; AI module stays an external dependency."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from app.services.ai_service import (
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env", override=True)
 
-app = FastAPI(title="Menu AI Backend", version="0.1.0")
+app = FastAPI(title="MenuSafe Backend", version="0.1.0")
 
 app.add_middleware(
     CORSMiddleware,
