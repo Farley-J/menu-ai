@@ -4,14 +4,91 @@ Application web et mobile : importer un menu de restaurant (PDF ou photo), chois
 
 ## Sommaire
 
+- [Aperçu du prototype web](#aperçu-du-prototype-web)
+- [Interfaces de l’application](#interfaces-de-lapplication)
 - [Architecture](#architecture)
 - [Prérequis](#prérequis)
 - [Démarrage local](#démarrage-local)
 - [Tester sur un téléphone](#tester-sur-un-téléphone-expo-go)
 - [Variables d’environnement](#variables-denvironnement)
 - [Dépannage](#dépannage)
-- [Runbook pour un agent IA / nouvelle session](#runbook-pour-un-agent-ia--nouvelle-session)
 - [Sécurité et coûts](#sécurité-et-coûts)
+
+## Aperçu du prototype web
+
+Une démonstration vidéo du parcours web (import du menu → restrictions → résultats) est disponible ici :
+
+**[VideoPrototype.mp4](./VideoPrototype.mp4)** — aperçu du résultat sur l’interface web.
+
+## Interfaces de l’application
+
+MenuSafe propose **deux interfaces clientes** qui partagent le **même backend** d’analyse. L’objectif métier est le même partout : aider une personne avec des restrictions alimentaires à comprendre rapidement quels plats d’un menu sont compatibles, à vérifier, ou à éviter.
+
+```text
+┌─────────────────────┐     ┌──────────────────────┐
+│  Interface WEB      │     │  Interface MOBILE    │
+│  Next.js (:3000)    │     │  Expo / Expo Go      │
+│  PDF ou photo       │     │  Photo (caméra /     │
+│  + pages pitch      │     │   galerie)           │
+└──────────┬──────────┘     └──────────┬───────────┘
+           │                           │
+           └─────────────┬─────────────┘
+                         ▼
+              FastAPI  POST /api/analyze-menu
+                         ▼
+              Analyse IA + classement des plats
+```
+
+### 1. Interface web (navigateur)
+
+URL locale : [http://localhost:3000](http://localhost:3000)
+
+Parcours principal :
+
+| Écran | Route | Rôle |
+|---|---|---|
+| **Accueil** | `/` | Téléverser un menu (PDF ou image), choisir un profil pitch optionnel, sélectionner une ou plusieurs restrictions, lancer l’analyse |
+| **Analyse en cours** | `/analyzing` | État de chargement pendant l’appel au backend |
+| **Résultats** | `/results` | Liste des plats classés (**recommandé / à vérifier / déconseillé**), justifications par restriction, éventuelle carte d’aide pour le serveur (menus non FR/EN) |
+| **Erreur** | `/error-analysis` | Message clair si l’analyse échoue (fichier, serveur, clé API, etc.) |
+
+Pages complémentaires (démo / pitch produit, données locales dans le navigateur — pas de base de données) :
+
+| Écran | Route | Rôle |
+|---|---|---|
+| **Historique** | `/history` | Retrouver des analyses récentes déjà faites sur cet appareil |
+| **Plats sauvegardés** | `/saved` | Consulter les plats marqués comme favoris |
+| **Offres** | `/pricing` | Présenter les formules (découverte / abonnement) du modèle d’affaires |
+
+Navigation : menu latéral (Accueil, Historique, Plats sauvegardés, Offres).
+
+**À retenir pour le web :** idéal pour importer un **PDF** de menu (site du restaurant) avant d’arriver à table, et pour démontrer le produit complet (résultats + historique + offres).
+
+### 2. Interface mobile (Expo Go)
+
+Lancement : Metro sur [http://localhost:8081](http://localhost:8081), puis scan du QR code avec **Expo Go**.
+
+Écrans de l’app mobile :
+
+| Écran | Rôle |
+|---|---|
+| **Accueil** | Photographier la carte ou choisir une image en galerie, sélectionner les restrictions, voir le bandeau **Serveur OK / Injoignable** |
+| **Analyse** | Attente pendant l’appel API |
+| **Résultats** | Même logique de classement et de justifications que le web ; affichage de la carte serveur si présente |
+| **Erreur** | Message actionnable si l’analyse ou le réseau échoue |
+
+**À retenir pour le mobile :** pensé pour un usage **à table** (photo de la carte), sur le même Wi‑Fi que le PC qui héberge le backend.
+
+### 3. Ce qui est commun aux deux interfaces
+
+- Même catalogue de restrictions : `dairy_free`, `gluten_free`, `peanuts`, `tree_nuts`, `shellfish`, `vegetarian`, `vegan`, `pork_free`
+- Même endpoint : `POST /api/analyze-menu`
+- Même lecture des résultats : statuts `PASS` / `FAIL` / `UNKNOWN` → recommandation **recommandé / à vérifier / déconseillé**
+- Aucun appel OpenAI depuis le navigateur ou le téléphone : seule l’API FastAPI est contactée
+
+### 4. Backend (pas une interface utilisateur)
+
+Le backend (`backend/`, port **8001**) n’est pas une UI : c’est le service d’API consommé par le web et le mobile (`/health`, `/api/restrictions`, `/api/analyze-menu`).
 
 ## Architecture
 
@@ -26,15 +103,11 @@ App mobile (Expo, :8081)    ┘        │
                          backend/AI   (extraction + analyse par IA)  →  OpenAI
 ```
 
-Trois applications indépendantes, **un seul backend** :
-
 | Service | Dossier | Techno | URL locale |
 |---|---|---|---|
 | Backend | `backend/` | FastAPI (Python) | http://127.0.0.1:8001 |
 | Web | `frontend/` | Next.js, React, TypeScript, Tailwind | http://localhost:3000 |
 | Mobile | `mobile/` | Expo / React Native (Expo Go) | Metro http://localhost:8081 |
-
-Les clients ne parlent **jamais** directement à OpenAI : la clé reste côté backend (`OPENAI_API_KEY`). Web et mobile n’ont besoin que de l’URL du backend.
 
 ### Structure
 
@@ -44,23 +117,22 @@ backend/
     main.py          # routes FastAPI, CORS, validation des entrées
     schemas/menu.py  # contrat public (MenuAnalysisResponse)
     services/
-      ai_service.py  # pont vers le module AI (aucun appel OpenAI ici sauf création du client)
+      ai_service.py  # pont vers le module AI
       scoring.py     # PASS/FAIL/UNKNOWN → RECOMMENDED / VERIFY / NOT_RECOMMENDED
-  AI/                # module d’analyse IA (pipeline, prompts, garde-fous, catalogue de restrictions)
-    settings.py      # modèle OpenAI, limites, catalogue RESTRICTIONS
-frontend/            # pages Next.js (app/), composants, lib/api.ts (client HTTP)
-mobile/              # App.tsx, src/screens (Home, Analyzing, Results, Error), src/lib/api.ts
-Restrictions alimentaires.txt   # liste des restrictions prises en charge (notes)
+  AI/                # module d’analyse IA (pipeline, prompts, garde-fous)
+frontend/            # pages Next.js (app/), composants, client HTTP
+mobile/              # écrans Home, Analyzing, Results, Error
+VideoPrototype.mp4   # aperçu vidéo du prototype web
 ```
 
 ### Flux d’une analyse
 
 1. L’utilisateur choisit un fichier (PDF, JPG, PNG, WEBP, 20 Mo max) et une ou plusieurs restrictions.
-2. Le client envoie `POST /api/analyze-menu` en `multipart/form-data` : `file` + `restrictions` (liste JSON d’identifiants, ex. `["vegan","peanuts"]`).
-3. Le backend valide le fichier et les identifiants, puis appelle le module `backend/AI` (lecture du menu, extraction des plats, vérification de chaque restriction).
+2. Le client envoie `POST /api/analyze-menu` en `multipart/form-data` : `file` + `restrictions` (liste JSON d’identifiants).
+3. Le backend valide le fichier et les identifiants, puis appelle le module `backend/AI`.
 4. Pour chaque plat et chaque restriction, l’IA renvoie un statut `PASS` / `FAIL` / `UNKNOWN` avec une justification.
-5. `backend/app/services/scoring.py` en déduit la recommandation du plat : au moins un `FAIL` → **déconseillé** ; sinon au moins un `UNKNOWN` → **à vérifier** ; sinon **recommandé**. Les plats sont triés dans cet ordre.
-6. Le client affiche les résultats. Côté web, le résultat courant, l’historique et les plats sauvegardés sont gardés dans le stockage du navigateur ; il n’y a pas de base de données.
+5. `scoring.py` en déduit la recommandation du plat et trie la liste.
+6. Le client affiche les résultats. Côté web, historique et favoris restent dans le stockage du navigateur (pas de base de données).
 
 ### API
 
@@ -68,11 +140,9 @@ Restrictions alimentaires.txt   # liste des restrictions prises en charge (notes
 |---|---|---|
 | GET | `/health` | `{"status":"ok","openai_configured":true\|false}` |
 | GET | `/api/restrictions` | catalogue des restrictions (`id` → description) |
-| POST | `/api/analyze-menu` | analyse d’un menu (voir ci-dessus) |
+| POST | `/api/analyze-menu` | analyse d’un menu |
 
-Réponse de `/api/analyze-menu` : `restaurant_name`, `menu_language`, `server_alert` (message optionnel à confirmer auprès du serveur, jamais pour un menu FR/EN) et `meals[]` (`name`, `original_name`, `description`, `ingredients`, `restriction_checks[]`, `recommendation`).
-
-Restrictions disponibles : `dairy_free`, `gluten_free`, `peanuts`, `tree_nuts`, `shellfish`, `vegetarian`, `vegan`, `pork_free` (source de vérité : `backend/AI/settings.py`).
+Réponse de `/api/analyze-menu` : `restaurant_name`, `menu_language`, `server_alert` (message optionnel à montrer au serveur, jamais pour un menu FR/EN) et `meals[]` (`name`, `original_name`, `description`, `ingredients`, `restriction_checks[]`, `recommendation`).
 
 ## Prérequis
 
@@ -84,11 +154,11 @@ Restrictions disponibles : `dairy_free`, `gluten_free`, `peanuts`, `tree_nuts`, 
 | Expo Go (téléphone) | compatible Expo SDK 58 | test mobile sur appareil physique |
 | Compte Expo | — | si Expo le demande (`npx expo login`) |
 
-Placer le projet dans un dossier **local non synchronisé** (pas OneDrive / Dropbox / iCloud) : les synchronisations peuvent bloquer des DLL du venv Python et ralentir `node_modules`.
+Placer le projet dans un dossier **local non synchronisé** (pas OneDrive / Dropbox / iCloud) limite les problèmes de `node_modules` et de venv Python.
 
 ## Démarrage local
 
-Ouvrir **trois terminaux** à la racine du projet. Ordre : **backend → frontend → mobile**. Chaque service garde son terminal occupé tant qu’il tourne.
+Ouvrir **trois terminaux** à la racine du projet. Ordre : **backend → frontend → mobile**.
 
 ### 1. Backend (port 8001)
 
@@ -116,9 +186,9 @@ cp .env.example .env
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8001
 ```
 
-Vérification : [http://127.0.0.1:8001/health](http://127.0.0.1:8001/health) doit renvoyer `{"status":"ok","openai_configured":true}`. Le premier démarrage peut prendre quelques secondes.
+Vérification : [http://127.0.0.1:8001/health](http://127.0.0.1:8001/health) doit renvoyer `{"status":"ok","openai_configured":true}`.
 
-> Utiliser le port **8001** (pas 8000). `--host 0.0.0.0` rend l’API joignable depuis un téléphone sur le même réseau.
+> Port **8001** (pas 8000). `--host 0.0.0.0` rend l’API joignable depuis un téléphone sur le même réseau.
 >
 > Si `Activate.ps1` est refusé : `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, ou lancer directement `.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8001`.
 
@@ -131,7 +201,7 @@ npm install
 npm run dev
 ```
 
-Ouvrir [http://localhost:3000](http://localhost:3000). `NEXT_PUBLIC_API_URL` vaut déjà `http://127.0.0.1:8001` dans `.env.example`.
+Ouvrir [http://localhost:3000](http://localhost:3000).
 
 ### 3. Mobile Expo (port 8081)
 
@@ -139,33 +209,23 @@ Ouvrir [http://localhost:3000](http://localhost:3000). `NEXT_PUBLIC_API_URL` vau
 cd mobile
 copy .env.example .env          # macOS/Linux : cp .env.example .env
 npm install
-npx expo login                  # si un compte Expo est demandé (interactif)
+npx expo login                  # si un compte Expo est demandé
 npm start
 ```
 
-Scanner le QR code avec Expo Go. Détails réseau ci-dessous.
+Scanner le QR code avec Expo Go.
 
 ## Tester sur un téléphone (Expo Go)
 
-Le téléphone ne peut pas utiliser `127.0.0.1` (ce serait lui-même) : il faut l’**adresse IP du PC sur le réseau local**.
+Le téléphone ne peut pas utiliser `127.0.0.1` : il faut l’**adresse IP du PC sur le réseau local**.
 
 1. PC et téléphone sur le **même Wi‑Fi**.
-2. Trouver l’IP du PC : `ipconfig` (Windows, ligne « Adresse IPv4 ») ou `ipconfig getifaddr en0` (macOS) / `hostname -I` (Linux).
+2. Trouver l’IP du PC : `ipconfig` (Windows) ou `ipconfig getifaddr en0` (macOS) / `hostname -I` (Linux).
 3. Dans `mobile/.env` : `EXPO_PUBLIC_API_URL=http://<IP-du-PC>:8001`
-4. **Redémarrer Expo** (`Ctrl+C` puis `npm start`) : les variables `.env` sont lues au démarrage.
+4. **Redémarrer Expo** après modification du `.env`.
 5. Rescanner le QR code. Le bandeau **Serveur OK** confirme que l’API est joignable.
 
-**À chaque changement de Wi‑Fi ou de machine, l’IP change : refaire les étapes 2 à 5.**
-
-Test rapide : ouvrir `http://<IP-du-PC>:8001/health` dans le navigateur du téléphone. Si ça ne répond pas :
-
-- Le Wi‑Fi isole peut‑être les appareils (réseaux invités, écoles, entreprises) : utiliser le partage de connexion du téléphone ou un tunnel.
-- Pare-feu Windows : autoriser les ports TCP **8001** et **8081** (réseaux privés) dans un PowerShell administrateur :
-  ```powershell
-  New-NetFirewallRule -DisplayName "MenuSafe 8001" -Direction Inbound -Protocol TCP -LocalPort 8001 -Action Allow -Profile Private
-  New-NetFirewallRule -DisplayName "MenuSafe 8081" -Direction Inbound -Protocol TCP -LocalPort 8081 -Action Allow -Profile Private
-  ```
-- Tunnel : `npx expo start --tunnel` ne couvre que Metro. L’API doit aussi être exposée (par ex. `cloudflared tunnel --url http://localhost:8001` ou `ngrok http 8001`), puis son URL HTTPS va dans `EXPO_PUBLIC_API_URL`.
+Si le téléphone n’atteint pas l’API : vérifier le Wi‑Fi, le pare-feu (ports **8001** et **8081**), ou exposer l’API via un tunnel (`cloudflared` / `ngrok`) et mettre l’URL HTTPS dans `EXPO_PUBLIC_API_URL`.
 
 Émulateur Android : `http://10.0.2.2:8001`. Simulateur iOS : `http://127.0.0.1:8001`.
 
@@ -173,41 +233,26 @@ Test rapide : ouvrir `http://<IP-du-PC>:8001/health` dans le navigateur du tél�
 
 | Fichier | Variable | Exemple |
 |---|---|---|
-| `backend/.env` | `OPENAI_API_KEY` | `sk-...` (clé OpenAI) |
+| `backend/.env` | `OPENAI_API_KEY` | `sk-...` |
 | `frontend/.env.local` | `NEXT_PUBLIC_API_URL` | `http://127.0.0.1:8001` |
 | `mobile/.env` | `EXPO_PUBLIC_API_URL` | `http://127.0.0.1:8001` ou `http://<IP-du-PC>:8001` |
 
-Chaque dossier fournit un `.env.example` à copier. Ne jamais committer les `.env` (ignorés par Git).
+Copier les `.env.example`. Ne jamais committer les `.env`.
 
 ## Dépannage
 
 | Symptôme | Cause probable / solution |
 |---|---|
 | `/health` → `openai_configured: false`, ou erreur 503 à l’analyse | `OPENAI_API_KEY` absente ou vide dans `backend/.env` ; redémarrer le backend |
-| Le frontend affiche « Impossible de joindre le serveur » | Backend arrêté ou mauvais port ; vérifier `/health` et `NEXT_PUBLIC_API_URL` (redémarrer `npm run dev` après modification) |
-| Mobile : bandeau serveur rouge / « Injoignable » | Mauvaise IP dans `mobile/.env`, Wi‑Fi différent, pare-feu, ou Expo non redémarré après modification |
+| Le frontend affiche « Impossible de joindre le serveur » | Backend arrêté ou mauvais port ; vérifier `/health` et `NEXT_PUBLIC_API_URL` |
+| Mobile : bandeau serveur rouge / « Injoignable » | Mauvaise IP dans `mobile/.env`, Wi‑Fi différent, pare-feu, ou Expo non redémarré |
 | `Activate.ps1` refusé | Voir la note de politique d’exécution plus haut |
 | Port 8001 / 3000 / 8081 déjà utilisé | Arrêter l’ancien processus (`Get-NetTCPConnection -LocalPort 8001` pour trouver le PID) |
-| Erreurs de DLL / « Application Control » avec le venv | Dossier synchronisé (OneDrive…) ou stratégie de sécurité : déplacer le projet hors du dossier synchronisé et recréer le venv |
 | `npm install` signale des vulnérabilités | Sans incidence pour un usage local ; ne pas lancer `npm audit fix --force` sans vérifier |
-
-## Runbook pour un agent IA / nouvelle session
-
-Résumé pour démarrer tout le système rapidement (nouvelle conversation, nouvelle machine) :
-
-1. **Vérifier d’abord ce qui tourne déjà** : `http://127.0.0.1:8001/health` (backend), `http://localhost:3000` (web), `http://localhost:8081` (Metro). Ne pas relancer ce qui répond.
-2. **Le projet n’est plus dans OneDrive.** Le venv standard `backend/.venv` fonctionne : ne pas utiliser l’ancien contournement (venv dans `%LOCALAPPDATA%`). Utiliser le Python du venv sans l’activer : `backend\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8001` (depuis `backend/`).
-3. **Premier démarrage uniquement** : créer le venv + `pip install -r requirements.txt` (backend), `npm install` (frontend et mobile), copier les `.env.example` (`backend/.env`, `frontend/.env.local`, `mobile/.env`) sans écraser les fichiers existants. Les `.env` locaux contiennent déjà la clé et l’IP : ne jamais les afficher ni les committer.
-4. **Lancer chaque service dans son propre terminal de l’IDE** (processus longue durée) : backend, `npm run dev` dans `frontend/`, `npm start` dans `mobile/`. Le backend doit écouter sur `0.0.0.0:8001`.
-5. **Expo** : `npx expo whoami` indique si l’utilisateur est connecté. `npx expo login` est interactif (mot de passe / code) : c’est à l’utilisateur de le faire dans son terminal. Le QR code ne s’affiche que dans un terminal interactif.
-6. **IP du téléphone** : comparer l’IPv4 du PC (`ipconfig`) à `EXPO_PUBLIC_API_URL` dans `mobile/.env` ; si elles diffèrent (nouveau Wi‑Fi), mettre à jour et redémarrer Expo. Ne modifier que cette ligne.
-7. **Frontend Next.js** : cette version de Next.js a des changements incompatibles ; lire la doc dans `frontend/node_modules/next/dist/docs/` (et `frontend/AGENTS.md` s’il existe : généré par `next dev`, non versionné) avant de modifier du code Next.
-8. Le module `backend/AI` est une dépendance fournie par un coéquipier : toute évolution de contrat passe par `backend/app` (`schemas/menu.py`, `services/ai_service.py`).
-9. Ne pas lancer d’analyse réelle sans nécessité : chaque appel à `/api/analyze-menu` consomme des crédits OpenAI.
 
 ## Sécurité et coûts
 
-- Aucune clé OpenAI dans le frontend ni le mobile (`NEXT_PUBLIC_*` et `EXPO_PUBLIC_*` sont visibles côté client, jamais pour des secrets).
+- Aucune clé OpenAI dans le frontend ni le mobile.
 - Les clients appellent uniquement FastAPI.
-- CORS ouvert (`*`) pour faciliter le développement local et mobile : à restreindre avant un déploiement public.
-- Chaque analyse appelle l’API OpenAI (modèle défini dans `backend/AI/settings.py`) et est facturée ; la limite de fichier est de 20 Mo.
+- CORS ouvert (`*`) pour le développement local : à restreindre avant un déploiement public.
+- Chaque analyse consomme des crédits OpenAI ; limite de fichier : 20 Mo.
