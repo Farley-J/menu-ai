@@ -5,6 +5,7 @@ Application web et mobile : importer un menu de restaurant (PDF ou photo), chois
 ## Sommaire
 
 - [Aperçu du prototype web](#aperçu-du-prototype-web)
+- [Menus de test](#menus-de-test)
 - [Interfaces de l’application](#interfaces-de-lapplication)
 - [Architecture](#architecture)
 - [Prérequis](#prérequis)
@@ -19,6 +20,21 @@ Application web et mobile : importer un menu de restaurant (PDF ou photo), chois
 Une démonstration vidéo du parcours web (import du menu → restrictions → résultats) est disponible ici :
 
 **[VideoPrototype.mp4](./VideoPrototype.mp4)** — aperçu du résultat sur l’interface web.
+
+
+## Menus de test
+
+Les PDF suivants, placés dans le dossier [`menus-test/`](./menus-test/), ont été utilisés pour **tester l’application** (web et pipeline d’analyse), notamment sur des menus dans plusieurs langues :
+
+| Fichier | Langue |
+|---|---|
+| [`menu_francais.pdf`](./menus-test/menu_francais.pdf) | Français |
+| [`menu_anglais.pdf`](./menus-test/menu_anglais.pdf) | Anglais |
+| [`menu_espagnol.pdf`](./menus-test/menu_espagnol.pdf) | Espagnol |
+| [`menu_arabe.pdf`](./menus-test/menu_arabe.pdf) | Arabe |
+| [`menu_japonais.pdf`](./menus-test/menu_japonais.pdf) | Japonais |
+
+Pour reproduire un test : démarrer le backend + le frontend, ouvrir [http://localhost:3000](http://localhost:3000), importer l’un de ces fichiers et sélectionner une ou plusieurs restrictions.
 
 ## Interfaces de l’application
 
@@ -123,6 +139,7 @@ backend/
 frontend/            # pages Next.js (app/), composants, client HTTP
 mobile/              # écrans Home, Analyzing, Results, Error
 VideoPrototype.mp4   # aperçu vidéo du prototype web
+menus-test/          # menus PDF utilisés pour les tests (plusieurs langues)
 ```
 
 ### Flux d’une analyse

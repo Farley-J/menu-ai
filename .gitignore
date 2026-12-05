@@ -50,5 +50,7 @@ temp/
 *.md
 !README.md
 *.pdf
+!menus-test/
+!menus-test/*.pdf
 *.docx
 *.doc
